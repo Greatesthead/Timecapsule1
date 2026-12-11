@@ -1,0 +1,157 @@
+# Runs the project's checks on GitHub's servers, so you don't need a computer.
+# Open the repo > Actions tab > latest run > scroll to the Summary to read the results.
+name: Check project
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack the zip if it is in the repo
+        run: |
+          if [ -f timecapsule-vault-all.zip ]; then
+            unzip -q -o timecapsule-vault-all.zip -d _unz
+            cp -r _unz/timecapsule-vault/. .
+            rm -rf _unz timecapsule-vault-all.zip
+            git config user.name "github-actions"
+            git config user.email "actions@github.com"
+            git add -A
+            git commit -m "Unpack project files"
+            git push
+          else
+            echo "No zip found, nothing to unpack"
+          fi
+
+  app-check:
+    needs: unpack
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Scaffold a fresh Expo app and install packages
+        run: |
+          test -d app && test -d lib || { echo "app/ or lib/ missing: was the zip unpacked?"; exit 1; }
+          npx --yes create-expo-app@latest ci-app --yes
+          cd ci-app
+          npx expo install @supabase/supabase-js @react-native-async-storage/async-storage react-native-url-polyfill expo-image-picker @react-native-community/datetimepicker expo-video expo-notifications expo-device expo-constants
+          npm install base64-arraybuffer tus-js-client
+          rm -rf app components hooks constants scripts app-example
+          cp -r ../app ../lib .
+      - name: Type check
+        id: tsc
+        continue-on-error: true
+        working-directory: ci-app
+        run: npx tsc --noEmit 2>&1 | tee ../tsc.log; exit ${PIPESTATUS[0]}
+      - name: Bundle the app (catches missing imports)
+        id: bundle
+        continue-on-error: true
+        working-directory: ci-app
+        env:
+          EXPO_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          EXPO_PUBLIC_SUPABASE_ANON_KEY: dummy
+        run: npx expo export --platform android 2>&1 | tee ../bundle.log; exit ${PIPESTATUS[0]}
+      - name: Show results
+        if: always()
+        run: |
+          {
+            echo "## Type check: ${{ steps.tsc.outcome }}"
+            echo '```'
+            if [ -s tsc.log ]; then tail -n 60 tsc.log; else echo "No errors"; fi
+            echo '```'
+            echo "## Bundle: ${{ steps.bundle.outcome }}"
+            echo '```'
+            if [ -s bundle.log ]; then tail -n 40 bundle.log; else echo "No output"; fi
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Fail the job if a check failed
+        if: steps.tsc.outcome == 'failure' || steps.bundle.outcome == 'failure'
+        run: exit 1
+
+  db-check:
+    needs: unpack
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Start local Supabase and apply the migrations
+        id: start
+        run: |
+          supabase init --force
+          cd supabase/migrations
+          n=1
+          for f in 001_schema.sql 002_video_quota.sql 003_push_tokens.sql; do
+            mv "$f" "2026010100000${n}_${f#*_}"
+            n=$((n+1))
+          done
+          cd ../..
+          supabase start 2>&1 | tee db.log; exit ${PIPESTATUS[0]}
+      - name: Smoke test the time lock
+        id: smoke
+        run: |
+          cat > smoke.sql <<'SQL'
+          insert into auth.users (id, aud, role, email)
+          values ('11111111-1111-1111-1111-111111111111','authenticated','authenticated','t@example.com');
+
+          begin;
+          set local role authenticated;
+          select set_config('request.jwt.claims',
+            '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated"}', true);
+
+          insert into public.capsules (id, owner_id, title, unlock_at)
+          values ('22222222-2222-2222-2222-222222222222','11111111-1111-1111-1111-111111111111','test', now() + interval '1 day');
+          insert into public.items (capsule_id, type, text_content)
+          values ('22222222-2222-2222-2222-222222222222','text','secret');
+
+          do $$
+          declare n int;
+          begin
+            select count(*) into n from public.items;
+            if n <> 0 then raise exception 'FAIL: sealed items were visible (%)', n; end if;
+            raise notice 'PASS: sealed items are hidden';
+            select item_count into n from public.capsules;
+            if n <> 1 then raise exception 'FAIL: item_count is %', n; end if;
+            raise notice 'PASS: item count visible while sealed';
+          end $$;
+
+          do $$
+          begin
+            begin
+              update public.capsules set unlock_at = now() + interval '1 hour';
+              raise exception 'FAIL: unlock date was moved earlier';
+            exception when others then
+              if sqlerrm like 'FAIL%' then raise; end if;
+              raise notice 'PASS: unlock date cannot move earlier';
+            end;
+          end $$;
+          rollback;
+          SQL
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f smoke.sql 2>&1 | tee smoke.log; exit ${PIPESTATUS[0]}
+      - name: Show results
+        if: always()
+        run: |
+          {
+            echo "## Database migrations: ${{ steps.start.outcome }}"
+            echo '```'
+            if [ -s db.log ]; then tail -n 40 db.log; else echo "No output"; fi
+            echo '```'
+            echo "## Time-lock smoke test: ${{ steps.smoke.outcome }}"
+            echo '```'
+            if [ -s smoke.log ]; then tail -n 40 smoke.log; else echo "Did not run"; fi
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
