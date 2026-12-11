@@ -1,0 +1,52 @@
+import { useEffect, useState } from 'react';
+import { Stack, useRouter, useSegments } from 'expo-router';
+import * as Notifications from 'expo-notifications';
+import { Session } from '@supabase/supabase-js';
+import { supabase } from '../lib/supabase';
+import { registerForPush } from '../lib/push';
+
+export default function RootLayout() {
+  const [session, setSession] = useState<Session | null>(null);
+  const [ready, setReady] = useState(false);
+  const segments = useSegments();
+  const router = useRouter();
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => {
+      setSession(data.session);
+      setReady(true);
+    });
+    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
+    return () => sub.subscription.unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    if (!ready) return;
+    const onLogin = segments[0] === 'login';
+    if (!session && !onLogin) router.replace('/login');
+    if (session && onLogin) router.replace('/');
+  }, [session, ready, segments]);
+
+  // Register this device for push once signed in.
+  useEffect(() => {
+    if (session) registerForPush().catch(() => {});
+  }, [session?.user.id]);
+
+  // Tapping a notification opens that capsule.
+  useEffect(() => {
+    const sub = Notifications.addNotificationResponseReceivedListener((resp) => {
+      const id = resp.notification.request.content.data?.capsuleId;
+      if (id) router.push(`/capsule/${id}`);
+    });
+    return () => sub.remove();
+  }, []);
+
+  return (
+    <Stack screenOptions={{ headerTitleAlign: 'center' }}>
+      <Stack.Screen name="index" options={{ title: 'My Capsules' }} />
+      <Stack.Screen name="login" options={{ title: 'Welcome' }} />
+      <Stack.Screen name="new" options={{ title: 'New Capsule', presentation: 'modal' }} />
+      <Stack.Screen name="capsule/[id]" options={{ title: 'Capsule' }} />
+    </Stack>
+  );
+}
