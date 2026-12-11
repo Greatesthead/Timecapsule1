@@ -57,7 +57,7 @@ create trigger trg_capsule_insert before insert on public.capsules
 create or replace function public.capsule_before_update() returns trigger
 language plpgsql as $$
 begin
-  if auth.uid() is not null then  -- end-user request (cron/service role has no uid)
+  if current_user in ('authenticated','anon') then -- end-user requests only
     if old.unlock_at <= now() then
       raise exception 'capsule already unlocked';
     end if;
