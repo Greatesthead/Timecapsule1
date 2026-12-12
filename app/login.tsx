@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { View, Text, TextInput, Pressable, Alert, StyleSheet } from 'react-native';
+import { useRouter } from 'expo-router';
 import { supabase } from '../lib/supabase';
 import { C } from '../lib/theme';
 
 export default function Login() {
+  const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -32,6 +34,9 @@ export default function Login() {
       </Pressable>
       <Pressable onPress={() => submit('up')} disabled={busy}>
         <Text style={s.link}>Create account</Text>
+      </Pressable>
+      <Pressable onPress={() => router.push('/forgot')} disabled={busy}>
+        <Text style={s.link}>Forgot password?</Text>
       </Pressable>
     </View>
   );

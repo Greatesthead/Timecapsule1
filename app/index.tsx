@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { View, Text, FlatList, Pressable, RefreshControl, StyleSheet } from 'react-native';
+import { View, Text, FlatList, Pressable, RefreshControl, Alert, StyleSheet } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { supabase, Capsule } from '../lib/supabase';
 import { countdown, isPast } from '../lib/time';
@@ -19,6 +19,25 @@ export default function Home() {
   }, []);
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
+
+  function confirmDelete() {
+    Alert.alert(
+      'Delete your account?',
+      'This permanently deletes your account and every capsule, including sealed ones. It cannot be undone.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete everything',
+          style: 'destructive',
+          onPress: async () => {
+            const { error } = await supabase.functions.invoke('delete-account');
+            if (error) return Alert.alert('Could not delete', error.message);
+            await supabase.auth.signOut();
+          },
+        },
+      ]
+    );
+  }
 
   return (
     <View style={s.wrap}>
@@ -46,6 +65,9 @@ export default function Home() {
       <Pressable onPress={() => supabase.auth.signOut()}>
         <Text style={s.out}>Sign out</Text>
       </Pressable>
+      <Pressable onPress={confirmDelete}>
+        <Text style={s.del}>Delete account</Text>
+      </Pressable>
     </View>
   );
 }
@@ -59,4 +81,5 @@ const s = StyleSheet.create({
   fab: { backgroundColor: C.accent, padding: 16, borderRadius: 12, alignItems: 'center', marginTop: 8 },
   fabT: { color: C.onAccent, fontWeight: '600', fontSize: 16 },
   out: { textAlign: 'center', color: C.muted, padding: 12 },
+  del: { textAlign: 'center', color: C.accent, paddingBottom: 12 },
 });

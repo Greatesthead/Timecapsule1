@@ -9,6 +9,18 @@ import { uploadVideo } from '../lib/upload';
 import { C } from '../lib/theme';
 
 const MAX_VIDEO_BYTES = 250 * 1024 * 1024;
+const PRESETS = [
+  { label: '1 month', months: 1 },
+  { label: '6 months', months: 6 },
+  { label: '1 year', months: 12 },
+  { label: '5 years', months: 60 },
+  { label: '10 years', months: 120 },
+];
+function addMonths(n: number) {
+  const d = new Date();
+  d.setMonth(d.getMonth() + n);
+  return d;
+}
 type Asset = ImagePicker.ImagePickerAsset;
 
 export default function NewCapsule() {
@@ -104,6 +116,13 @@ export default function NewCapsule() {
         value={note} onChangeText={setNote} />
 
       <Text style={s.label}>Opens on</Text>
+      <View style={s.chips}>
+        {PRESETS.map((p) => (
+          <Pressable key={p.label} style={s.chip} onPress={() => setDate(addMonths(p.months))}>
+            <Text style={s.chipT}>{p.label}</Text>
+          </Pressable>
+        ))}
+      </View>
       {Platform.OS === 'android' && (
         <Pressable style={s.ghost} onPress={() => setShowPicker(true)}>
           <Text style={s.ghostT}>{date.toLocaleDateString()}</Text>
@@ -140,6 +159,9 @@ const s = StyleSheet.create({
   label: { fontWeight: '600', color: C.muted },
   ghost: { borderWidth: 1, borderColor: C.border, backgroundColor: C.card, borderRadius: 10, padding: 14, alignItems: 'center' },
   ghostT: { color: C.text },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chip: { borderWidth: 1, borderColor: C.border, backgroundColor: C.card, borderRadius: 20, paddingVertical: 8, paddingHorizontal: 14 },
+  chipT: { color: C.tan, fontSize: 14 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   thumb: { width: 70, height: 70, borderRadius: 8 },
   vthumb: { backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' },

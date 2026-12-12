@@ -25,7 +25,8 @@ export default function RootLayout() {
   useEffect(() => {
     if (!ready) return;
     const onLogin = segments[0] === 'login';
-    if (!session && !onLogin) router.replace('/login');
+    const onAuth = onLogin || segments[0] === 'forgot';
+    if (!session && !onAuth) router.replace('/login');
     if (session && onLogin) router.replace('/');
   }, [session, ready, segments]);
 
@@ -57,6 +58,7 @@ export default function RootLayout() {
       }}
     >
       <Stack.Screen name="index" options={{ title: 'My Capsules' }} />
+      <Stack.Screen name="forgot" options={{ title: 'Reset password' }} />
       <Stack.Screen name="login" options={{ title: 'Baada' }} />
       <Stack.Screen name="new" options={{ title: 'New Capsule', presentation: 'modal' }} />
       <Stack.Screen name="capsule/[id]" options={{ title: 'Capsule' }} />
