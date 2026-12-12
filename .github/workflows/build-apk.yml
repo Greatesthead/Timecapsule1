@@ -35,8 +35,8 @@ jobs:
           npm install base64-arraybuffer tus-js-client
           rm -rf src app components hooks constants scripts app-example
           cp -r ../app ../lib .
-          node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('app.json'));j.expo.name='Time Capsule';j.expo.android={...(j.expo.android||{}),package:'com.timecapsule.vault'};fs.writeFileSync('app.json',JSON.stringify(j,null,2))"
-
+          cp -r ../assets/baada assets/
+          node ../scripts/configure-app.js
       - name: Generate the Android project
         working-directory: ci-app
         run: npx expo prebuild --platform android --clean
