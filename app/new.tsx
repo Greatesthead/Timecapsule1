@@ -6,6 +6,7 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 import { decode } from 'base64-arraybuffer';
 import { supabase } from '../lib/supabase';
 import { uploadVideo } from '../lib/upload';
+import { C } from '../lib/theme';
 
 const MAX_VIDEO_BYTES = 250 * 1024 * 1024;
 type Asset = ImagePicker.ImagePickerAsset;
@@ -97,31 +98,31 @@ export default function NewCapsule() {
 
   return (
     <ScrollView contentContainerStyle={s.wrap}>
-      <TextInput style={s.input} placeholder="Title (e.g. Letter to 2030 me)"
+      <TextInput style={s.input} placeholderTextColor={C.muted} placeholder="Title (e.g. Letter to 2030 me)"
         value={title} onChangeText={setTitle} />
-      <TextInput style={[s.input, { height: 120 }]} placeholder="Write a note…" multiline
+      <TextInput style={[s.input, { height: 120 }]} placeholderTextColor={C.muted} placeholder="Write a note…" multiline
         value={note} onChangeText={setNote} />
 
       <Text style={s.label}>Opens on</Text>
       {Platform.OS === 'android' && (
         <Pressable style={s.ghost} onPress={() => setShowPicker(true)}>
-          <Text>{date.toLocaleDateString()}</Text>
+          <Text style={s.ghostT}>{date.toLocaleDateString()}</Text>
         </Pressable>
       )}
       {showPicker && (
-        <DateTimePicker value={date} mode="date" minimumDate={tomorrow}
+        <DateTimePicker value={date} mode="date" themeVariant="dark" minimumDate={tomorrow}
           onChange={(_, d) => { if (Platform.OS === 'android') setShowPicker(false); if (d) setDate(d); }} />
       )}
 
       <Pressable style={s.ghost} onPress={pickPhotos}>
-        <Text>＋ Add photos ({photos.length})</Text>
+        <Text style={s.ghostT}>＋ Add photos ({photos.length})</Text>
       </Pressable>
       <Pressable style={s.ghost} onPress={pickVideo}>
-        <Text>＋ Add video ({videos.length}) · max 250 MB</Text>
+        <Text style={s.ghostT}>＋ Add video ({videos.length}) · max 250 MB</Text>
       </Pressable>
       <View style={s.row}>
         {photos.map((p, i) => <Image key={i} source={{ uri: p.uri }} style={s.thumb} />)}
-        {videos.map((v, i) => <View key={`v${i}`} style={[s.thumb, s.vthumb]}><Text>🎬</Text></View>)}
+        {videos.map((v, i) => <View key={`v${i}`} style={[s.thumb, s.vthumb]}><Text style={s.ghostT}>🎬</Text></View>)}
       </View>
 
       <Pressable style={[s.btn, busy && { opacity: 0.5 }]} disabled={busy} onPress={seal}>
@@ -135,14 +136,15 @@ export default function NewCapsule() {
 
 const s = StyleSheet.create({
   wrap: { padding: 16, gap: 12 },
-  input: { borderWidth: 1, borderColor: '#ccc', borderRadius: 10, padding: 14, fontSize: 16, textAlignVertical: 'top' },
-  label: { fontWeight: '600' },
-  ghost: { borderWidth: 1, borderColor: '#ccc', borderRadius: 10, padding: 14, alignItems: 'center' },
+  input: { borderWidth: 1, borderColor: C.border, backgroundColor: C.field, color: C.text, borderRadius: 10, padding: 14, fontSize: 16, textAlignVertical: 'top' },
+  label: { fontWeight: '600', color: C.muted },
+  ghost: { borderWidth: 1, borderColor: C.border, backgroundColor: C.card, borderRadius: 10, padding: 14, alignItems: 'center' },
+  ghostT: { color: C.text },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   thumb: { width: 70, height: 70, borderRadius: 8 },
-  vthumb: { backgroundColor: '#eee', alignItems: 'center', justifyContent: 'center' },
-  btn: { backgroundColor: '#111', padding: 16, borderRadius: 10, alignItems: 'center' },
-  btnT: { color: '#fff', fontWeight: '600', fontSize: 16 },
-  status: { textAlign: 'center', color: '#06c' },
-  warn: { textAlign: 'center', color: '#888', fontSize: 13 },
+  vthumb: { backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' },
+  btn: { backgroundColor: C.accent, padding: 16, borderRadius: 10, alignItems: 'center' },
+  btnT: { color: C.onAccent, fontWeight: '600', fontSize: 16 },
+  status: { textAlign: 'center', color: C.tan },
+  warn: { textAlign: 'center', color: C.muted, fontSize: 13 },
 });

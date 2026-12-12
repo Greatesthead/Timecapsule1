@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { View, Text, TextInput, Pressable, Alert, StyleSheet } from 'react-native';
 import { supabase } from '../lib/supabase';
+import { C } from '../lib/theme';
 
 export default function Login() {
   const [email, setEmail] = useState('');
@@ -22,9 +23,9 @@ export default function Login() {
   return (
     <View style={s.wrap}>
       <Text style={s.h1}>Send it to the future.</Text>
-      <TextInput style={s.input} placeholder="Email" autoCapitalize="none"
+      <TextInput style={s.input} placeholderTextColor={C.muted} placeholder="Email" autoCapitalize="none"
         keyboardType="email-address" value={email} onChangeText={setEmail} />
-      <TextInput style={s.input} placeholder="Password" secureTextEntry
+      <TextInput style={s.input} placeholderTextColor={C.muted} placeholder="Password" secureTextEntry
         value={password} onChangeText={setPassword} />
       <Pressable style={s.btn} disabled={busy} onPress={() => submit('in')}>
         <Text style={s.btnT}>Sign in</Text>
@@ -38,9 +39,9 @@ export default function Login() {
 
 const s = StyleSheet.create({
   wrap: { flex: 1, justifyContent: 'center', padding: 24, gap: 12 },
-  h1: { fontSize: 28, fontWeight: '700', marginBottom: 12 },
-  input: { borderWidth: 1, borderColor: '#ccc', borderRadius: 10, padding: 14, fontSize: 16 },
-  btn: { backgroundColor: '#111', padding: 16, borderRadius: 10, alignItems: 'center' },
-  btnT: { color: '#fff', fontSize: 16, fontWeight: '600' },
-  link: { textAlign: 'center', color: '#06c', marginTop: 8 },
+  h1: { fontSize: 28, fontWeight: '700', marginBottom: 12, color: C.text },
+  input: { borderWidth: 1, borderColor: C.border, backgroundColor: C.field, color: C.text, borderRadius: 10, padding: 14, fontSize: 16 },
+  btn: { backgroundColor: C.accent, padding: 16, borderRadius: 10, alignItems: 'center' },
+  btnT: { color: C.onAccent, fontSize: 16, fontWeight: '600' },
+  link: { textAlign: 'center', color: C.tan, marginTop: 8 },
 });

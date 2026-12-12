@@ -3,6 +3,7 @@ import { View, Text, FlatList, Pressable, RefreshControl, StyleSheet } from 'rea
 import { useFocusEffect, useRouter } from 'expo-router';
 import { supabase, Capsule } from '../lib/supabase';
 import { countdown, isPast } from '../lib/time';
+import { C } from '../lib/theme';
 
 export default function Home() {
   const [capsules, setCapsules] = useState<Capsule[]>([]);
@@ -24,7 +25,7 @@ export default function Home() {
       <FlatList
         data={capsules}
         keyExtractor={(c) => c.id}
-        refreshControl={<RefreshControl refreshing={loading} onRefresh={load} />}
+        refreshControl={<RefreshControl refreshing={loading} onRefresh={load} tintColor={C.tan} colors={[C.tan]} />}
         ListEmptyComponent={<Text style={s.empty}>No capsules yet. Seal your first one.</Text>}
         renderItem={({ item }) => {
           const open = isPast(item.unlock_at);
@@ -51,11 +52,11 @@ export default function Home() {
 
 const s = StyleSheet.create({
   wrap: { flex: 1, padding: 16 },
-  empty: { textAlign: 'center', marginTop: 60, color: '#777' },
-  card: { padding: 16, borderRadius: 12, backgroundColor: '#f3f3f3', marginBottom: 10 },
-  title: { fontSize: 18, fontWeight: '600' },
-  meta: { color: '#666', marginTop: 4 },
-  fab: { backgroundColor: '#111', padding: 16, borderRadius: 12, alignItems: 'center', marginTop: 8 },
-  fabT: { color: '#fff', fontWeight: '600', fontSize: 16 },
-  out: { textAlign: 'center', color: '#999', padding: 12 },
+  empty: { textAlign: 'center', marginTop: 60, color: C.muted },
+  card: { padding: 16, borderRadius: 12, backgroundColor: C.card, borderWidth: 1, borderColor: C.border, marginBottom: 10 },
+  title: { fontSize: 18, fontWeight: '600', color: C.text },
+  meta: { color: C.muted, marginTop: 4 },
+  fab: { backgroundColor: C.accent, padding: 16, borderRadius: 12, alignItems: 'center', marginTop: 8 },
+  fabT: { color: C.onAccent, fontWeight: '600', fontSize: 16 },
+  out: { textAlign: 'center', color: C.muted, padding: 12 },
 });

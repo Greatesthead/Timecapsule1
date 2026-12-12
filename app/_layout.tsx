@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Stack, useRouter, useSegments } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import * as Notifications from 'expo-notifications';
 import { Session } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 import { registerForPush } from '../lib/push';
+import { C } from '../lib/theme';
 
 export default function RootLayout() {
   const [session, setSession] = useState<Session | null>(null);
@@ -42,11 +44,23 @@ export default function RootLayout() {
   }, []);
 
   return (
-    <Stack screenOptions={{ headerTitleAlign: 'center' }}>
+    <>
+    <StatusBar style="light" />
+    <Stack
+      screenOptions={{
+        headerTitleAlign: 'center',
+        headerStyle: { backgroundColor: C.bg },
+        headerTintColor: C.text,
+        headerTitleStyle: { color: C.text },
+        headerShadowVisible: false,
+        contentStyle: { backgroundColor: C.bg },
+      }}
+    >
       <Stack.Screen name="index" options={{ title: 'My Capsules' }} />
       <Stack.Screen name="login" options={{ title: 'Welcome' }} />
       <Stack.Screen name="new" options={{ title: 'New Capsule', presentation: 'modal' }} />
       <Stack.Screen name="capsule/[id]" options={{ title: 'Capsule' }} />
     </Stack>
+    </>
   );
 }

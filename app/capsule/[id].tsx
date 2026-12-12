@@ -4,6 +4,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { supabase, Capsule, Item } from '../../lib/supabase';
 import { countdown, isPast } from '../../lib/time';
+import { C } from '../../lib/theme';
 
 type Loaded = Item & { url?: string };
 
@@ -38,7 +39,7 @@ export default function CapsuleScreen() {
     })();
   }, [id]);
 
-  if (loading || !cap) return <ActivityIndicator style={{ marginTop: 80 }} />;
+  if (loading || !cap) return <ActivityIndicator color={C.tan} style={{ marginTop: 80 }} />;
 
   const sealed = !isPast(cap.unlock_at) || (items.length === 0 && cap.item_count > 0);
 
@@ -70,8 +71,8 @@ export default function CapsuleScreen() {
 const s = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8, padding: 24 },
   big: { fontSize: 64 },
-  title: { fontSize: 24, fontWeight: '700' },
-  meta: { color: '#666', fontSize: 16 },
+  title: { fontSize: 24, fontWeight: '700', color: C.text },
+  meta: { color: C.muted, fontSize: 16 },
   photo: { width: '100%', height: 320, borderRadius: 12 },
-  note: { fontSize: 17, lineHeight: 25, backgroundColor: '#f6f6f6', padding: 16, borderRadius: 12 },
+  note: { fontSize: 17, lineHeight: 25, color: C.text, backgroundColor: C.card, borderWidth: 1, borderColor: C.border, padding: 16, borderRadius: 12 },
 });
