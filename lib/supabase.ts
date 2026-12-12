@@ -2,14 +2,17 @@ import 'react-native-url-polyfill/auto';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient } from '@supabase/supabase-js';
 
+// The build machine runs this file in plain Node, where phone storage doesn't exist.
+const onPhone = typeof window !== 'undefined';
+
 export const supabase = createClient(
   process.env.EXPO_PUBLIC_SUPABASE_URL!,
   process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY!,
   {
     auth: {
-      storage: AsyncStorage,
-      autoRefreshToken: true,
-      persistSession: true,
+      storage: onPhone ? AsyncStorage : undefined,
+      autoRefreshToken: onPhone,
+      persistSession: onPhone,
       detectSessionInUrl: false,
     },
   }
