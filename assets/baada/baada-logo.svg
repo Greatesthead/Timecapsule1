@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="Baada b-keyhole logo">
+  <defs>
+    <mask id="keyhole">
+      <rect width="1024" height="1024" fill="white"/>
+      <circle cx="537" cy="592" r="40" fill="black"/>
+      <path d="M521 603 H553 L567 688 H507 Z" fill="black"/>
+    </mask>
+  </defs>
+  <rect width="1024" height="1024" rx="230" fill="#A5472B"/>
+  <g transform="translate(512 527) scale(1.12) translate(-512 -527)" mask="url(#keyhole)" fill="#F3E3C8">
+    <path d="M385 292 A52 52 0 0 0 333 344 V762 H437 V344 A52 52 0 0 0 385 292 Z"/>
+    <circle cx="537" cy="612" r="150"/>
+  </g>
+</svg>
