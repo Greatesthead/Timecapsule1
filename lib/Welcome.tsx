@@ -25,7 +25,7 @@ export default function Welcome({ onDone }: { onDone: () => void }) {
 }
 
 const s = StyleSheet.create({
-  wrap: { ...StyleSheet.absoluteFillObject, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center', padding: 32, zIndex: 10 },
+  wrap: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center', padding: 32, zIndex: 10 },
   logo: { width: 160, height: 160 },
   brand: { color: C.tan, fontSize: 34, fontWeight: '700', marginTop: 8, letterSpacing: 1 },
   msg: { color: C.muted, fontSize: 18, textAlign: 'center', marginTop: 12, lineHeight: 26, fontStyle: 'italic' },
