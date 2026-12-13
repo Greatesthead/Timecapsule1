@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { View, Text, TextInput, Pressable, Image, ScrollView, Alert, Platform, StyleSheet } from 'react-native';
+import { View, Text, TextInput, Pressable, Image, ScrollView, Alert, Platform, Modal, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import DateTimePicker from '@react-native-community/datetimepicker';
@@ -7,6 +7,9 @@ import { decode } from 'base64-arraybuffer';
 import { supabase } from '../lib/supabase';
 import { uploadVideo } from '../lib/upload';
 import { C } from '../lib/theme';
+import NotebookEditor from '../lib/NotebookEditor';
+import EmailEditor from '../lib/EmailEditor';
+import type { Notebook, EmailDraft } from '../lib/drafts';
 
 const MAX_VIDEO_BYTES = 250 * 1024 * 1024;
 const PRESETS = [
@@ -33,6 +36,11 @@ export default function NewCapsule() {
   const [photos, setPhotos] = useState<Asset[]>([]);
   const [videos, setVideos] = useState<Asset[]>([]);
   const [busy, setBusy] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [nbOpen, setNbOpen] = useState(false);
+  const [emailOpen, setEmailOpen] = useState(false);
+  const [notebooks, setNotebooks] = useState<Notebook[]>([]);
+  const [emails, setEmails] = useState<EmailDraft[]>([]);
   const [status, setStatus] = useState('');
 
   async function pickPhotos() {
@@ -53,8 +61,8 @@ export default function NewCapsule() {
 
   async function seal() {
     if (!title.trim()) return Alert.alert('Add a title');
-    if (!note.trim() && photos.length + videos.length === 0)
-      return Alert.alert('Add a note, photo or video');
+    if (!note.trim() && photos.length + videos.length + notebooks.length + emails.length === 0)
+      return Alert.alert('Add something to seal', 'A note, photo, video, notebook or email.');
 
     const unlock = new Date(date);
     unlock.setHours(9, 0, 0, 0);
@@ -78,6 +86,8 @@ export default function NewCapsule() {
       const rand = () => `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
       if (note.trim()) await addItem({ type: 'text', text_content: note.trim() });
+      for (const nb of notebooks) await addItem({ type: 'notebook', text_content: JSON.stringify(nb) });
+      for (const em of emails) await addItem({ type: 'email', text_content: JSON.stringify(em) });
 
       for (let i = 0; i < photos.length; i++) {
         setStatus(`Uploading photo ${i + 1}/${photos.length}…`);
@@ -133,12 +143,21 @@ export default function NewCapsule() {
           onChange={(_, d) => { if (Platform.OS === 'android') setShowPicker(false); if (d) setDate(d); }} />
       )}
 
-      <Pressable style={s.ghost} onPress={pickPhotos}>
-        <Text style={s.ghostT}>＋ Add photos ({photos.length})</Text>
+      <Pressable style={s.ghost} onPress={() => setMenuOpen(true)}>
+        <Text style={s.ghostT}>＋ Add to capsule  ▾</Text>
       </Pressable>
-      <Pressable style={s.ghost} onPress={pickVideo}>
-        <Text style={s.ghostT}>＋ Add video ({videos.length}) · max 250 MB</Text>
-      </Pressable>
+      {notebooks.map((n, i) => (
+        <View key={`n${i}`} style={s.attach}>
+          <Text style={s.attachT}>📓 {n.title || 'Notebook'} · {n.pages.length} page{n.pages.length === 1 ? '' : 's'}</Text>
+          <Pressable onPress={() => setNotebooks((a) => a.filter((_, j) => j !== i))}><Text style={s.attachX}>✕</Text></Pressable>
+        </View>
+      ))}
+      {emails.map((e, i) => (
+        <View key={`e${i}`} style={s.attach}>
+          <Text style={s.attachT}>✉️ {e.subject || 'Email'}</Text>
+          <Pressable onPress={() => setEmails((a) => a.filter((_, j) => j !== i))}><Text style={s.attachX}>✕</Text></Pressable>
+        </View>
+      ))}
       <View style={s.row}>
         {photos.map((p, i) => <Image key={i} source={{ uri: p.uri }} style={s.thumb} />)}
         {videos.map((v, i) => <View key={`v${i}`} style={[s.thumb, s.vthumb]}><Text style={s.ghostT}>🎬</Text></View>)}
@@ -149,6 +168,27 @@ export default function NewCapsule() {
       </Pressable>
       {!!status && <Text style={s.status}>{status}</Text>}
       <Text style={s.warn}>Once sealed, you can't view or delete it until the date.</Text>
+
+      <Modal visible={menuOpen} transparent animationType="fade" onRequestClose={() => setMenuOpen(false)}>
+        <Pressable style={s.menuBack} onPress={() => setMenuOpen(false)}>
+          <View style={s.menu}>
+            {[
+              { label: '🖼️  Photos', run: pickPhotos },
+              { label: '🎬  Video (max 250 MB)', run: pickVideo },
+              { label: '📓  Notebook', run: () => setNbOpen(true) },
+              { label: '✉️  Email', run: () => setEmailOpen(true) },
+            ].map((o) => (
+              <Pressable key={o.label} style={s.menuItem} onPress={() => { setMenuOpen(false); setTimeout(o.run, 250); }}>
+                <Text style={s.menuItemT}>{o.label}</Text>
+              </Pressable>
+            ))}
+          </View>
+        </Pressable>
+      </Modal>
+      <NotebookEditor visible={nbOpen} onClose={() => setNbOpen(false)}
+        onSave={(nb) => { setNotebooks((a) => [...a, nb]); setNbOpen(false); }} />
+      <EmailEditor visible={emailOpen} onClose={() => setEmailOpen(false)}
+        onSave={(em) => { setEmails((a) => [...a, em]); setEmailOpen(false); }} />
     </ScrollView>
   );
 }
@@ -162,6 +202,13 @@ const s = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { borderWidth: 1, borderColor: C.border, backgroundColor: C.card, borderRadius: 20, paddingVertical: 8, paddingHorizontal: 14 },
   chipT: { color: C.tan, fontSize: 14 },
+  attach: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderWidth: 1, borderColor: C.border, backgroundColor: C.card, borderRadius: 10, padding: 12 },
+  attachT: { color: C.text, flex: 1 },
+  attachX: { color: C.muted, fontSize: 18, paddingHorizontal: 8 },
+  menuBack: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end' },
+  menu: { backgroundColor: C.card, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 12, paddingBottom: 32 },
+  menuItem: { padding: 18, borderBottomWidth: 1, borderBottomColor: C.border },
+  menuItemT: { color: C.text, fontSize: 17 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   thumb: { width: 70, height: 70, borderRadius: 8 },
   vthumb: { backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' },
