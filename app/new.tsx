@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View, Text, TextInput, Pressable, Image, ScrollView, Alert, Platform, Modal, StyleSheet } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useRouter, useLocalSearchParams } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { decode } from 'base64-arraybuffer';
@@ -9,6 +9,8 @@ import { uploadVideo } from '../lib/upload';
 import { C } from '../lib/theme';
 import NotebookEditor from '../lib/NotebookEditor';
 import EmailEditor from '../lib/EmailEditor';
+import VoiceRecorder from '../lib/VoiceRecorder';
+import { fmt } from '../lib/VoicePlayer';
 import type { Notebook, EmailDraft } from '../lib/drafts';
 
 const MAX_VIDEO_BYTES = 250 * 1024 * 1024;
@@ -41,6 +43,18 @@ export default function NewCapsule() {
   const [emailOpen, setEmailOpen] = useState(false);
   const [notebooks, setNotebooks] = useState<Notebook[]>([]);
   const [emails, setEmails] = useState<EmailDraft[]>([]);
+  const [voices, setVoices] = useState<{ uri: string; ms: number }[]>([]);
+  const [voiceOpen, setVoiceOpen] = useState(false);
+  const { action } = useLocalSearchParams<{ action?: string }>();
+
+  // The bottom menu on the home screen can open the notebook or recorder straight away.
+  useEffect(() => {
+    const t = setTimeout(() => {
+      if (action === 'voice') setVoiceOpen(true);
+      if (action === 'notebook') setNbOpen(true);
+    }, 400);
+    return () => clearTimeout(t);
+  }, [action]);
   const [status, setStatus] = useState('');
 
   async function pickPhotos() {
@@ -61,7 +75,7 @@ export default function NewCapsule() {
 
   async function seal() {
     if (!title.trim()) return Alert.alert('Add a title');
-    if (!note.trim() && photos.length + videos.length + notebooks.length + emails.length === 0)
+    if (!note.trim() && photos.length + videos.length + notebooks.length + emails.length + voices.length === 0)
       return Alert.alert('Add something to seal', 'A note, photo, video, notebook or email.');
 
     const unlock = new Date(date);
@@ -108,6 +122,14 @@ export default function NewCapsule() {
         await addItem({ type: 'video', storage_path: path });
       }
 
+      for (let i = 0; i < voices.length; i++) {
+        const v = voices[i];
+        const path = `${uid}/${cap.id}/${rand()}.m4a`;
+        await uploadVideo(v.uri, path, 'audio/mp4', (pct) =>
+          setStatus(`Uploading voice note ${i + 1}/${voices.length}: ${pct}%`));
+        await addItem({ type: 'voice', storage_path: path, text_content: String(Math.round(v.ms / 1000)) });
+      }
+
       Alert.alert('Sealed 🔒', `Opens ${unlock.toLocaleDateString()}`);
       router.back();
     } catch (e: any) {
@@ -152,6 +174,12 @@ export default function NewCapsule() {
           <Pressable onPress={() => setNotebooks((a) => a.filter((_, j) => j !== i))}><Text style={s.attachX}>✕</Text></Pressable>
         </View>
       ))}
+      {voices.map((v, i) => (
+        <View key={`v${i}`} style={s.attach}>
+          <Text style={s.attachT}>🎙️ Voice note · {fmt(v.ms)}</Text>
+          <Pressable onPress={() => setVoices((a) => a.filter((_, j) => j !== i))}><Text style={s.attachX}>✕</Text></Pressable>
+        </View>
+      ))}
       {emails.map((e, i) => (
         <View key={`e${i}`} style={s.attach}>
           <Text style={s.attachT}>✉️ {e.subject || 'Email'}</Text>
@@ -176,6 +204,7 @@ export default function NewCapsule() {
               { label: '🖼️  Photos', run: pickPhotos },
               { label: '🎬  Video (max 250 MB)', run: pickVideo },
               { label: '📓  Notebook', run: () => setNbOpen(true) },
+              { label: '🎙️  Voice note', run: () => setVoiceOpen(true) },
               { label: '✉️  Email', run: () => setEmailOpen(true) },
             ].map((o) => (
               <Pressable key={o.label} style={s.menuItem} onPress={() => { setMenuOpen(false); setTimeout(o.run, 250); }}>
@@ -187,6 +216,8 @@ export default function NewCapsule() {
       </Modal>
       <NotebookEditor visible={nbOpen} onClose={() => setNbOpen(false)}
         onSave={(nb) => { setNotebooks((a) => [...a, nb]); setNbOpen(false); }} />
+      <VoiceRecorder visible={voiceOpen} onClose={() => setVoiceOpen(false)}
+        onSave={(v) => { setVoices((a) => [...a, v]); setVoiceOpen(false); }} />
       <EmailEditor visible={emailOpen} onClose={() => setEmailOpen(false)}
         onSave={(em) => { setEmails((a) => [...a, em]); setEmailOpen(false); }} />
     </ScrollView>

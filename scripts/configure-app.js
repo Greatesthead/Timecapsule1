@@ -28,5 +28,9 @@ e.plugins = (e.plugins || []).map((p) => {
   return name === 'expo-splash-screen' ? ['expo-splash-screen', splash] : p;
 });
 
+if (!e.plugins.some((p) => (Array.isArray(p) ? p[0] : p) === 'expo-audio')) {
+  e.plugins.push(['expo-audio', { microphonePermission: 'Baada uses the microphone to record your voice notes.', enableBackgroundPlayback: false }]);
+}
+
 fs.writeFileSync('app.json', JSON.stringify(j, null, 2));
 console.log('Configured app as', e.name, e.android.package);

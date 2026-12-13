@@ -5,11 +5,13 @@ import * as Notifications from 'expo-notifications';
 import { Session } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 import { registerForPush } from '../lib/push';
+import Welcome from '../lib/Welcome';
 import { C } from '../lib/theme';
 
 export default function RootLayout() {
   const [session, setSession] = useState<Session | null>(null);
   const [ready, setReady] = useState(false);
+  const [showWelcome, setShowWelcome] = useState(true);
   const segments = useSegments();
   const router = useRouter();
 
@@ -63,6 +65,7 @@ export default function RootLayout() {
       <Stack.Screen name="new" options={{ title: 'New Capsule', presentation: 'modal' }} />
       <Stack.Screen name="capsule/[id]" options={{ title: 'Capsule' }} />
     </Stack>
+    {showWelcome && <Welcome onDone={() => setShowWelcome(false)} />}
     </>
   );
 }

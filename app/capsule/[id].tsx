@@ -5,6 +5,7 @@ import { useVideoPlayer, VideoView } from 'expo-video';
 import { supabase, Capsule, Item } from '../../lib/supabase';
 import { countdown, isPast } from '../../lib/time';
 import { NotebookView, EmailView } from '../../lib/ItemViews';
+import VoicePlayer from '../../lib/VoicePlayer';
 import { C } from '../../lib/theme';
 
 type Loaded = Item & { url?: string };
@@ -64,6 +65,7 @@ export default function CapsuleScreen() {
           return <Image key={it.id} source={{ uri: it.url }} style={s.photo} resizeMode="cover" />;
         if (it.type === 'video' && it.url) return <VideoItem key={it.id} url={it.url} />;
         const kind = it.type as string;
+        if (kind === 'voice' && it.url) return <VoicePlayer key={it.id} uri={it.url} />;
         if (kind === 'notebook') return <NotebookView key={it.id} raw={it.text_content} />;
         if (kind === 'email') return <EmailView key={it.id} raw={it.text_content} />;
         return <Text key={it.id} style={s.note}>{it.text_content}</Text>;
