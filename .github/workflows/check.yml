@@ -103,7 +103,7 @@ jobs:
           supabase init --force
           cd supabase/migrations
           n=1
-          for f in 001_schema.sql 002_video_quota.sql 003_push_tokens.sql; do
+          for f in 001_schema.sql 002_video_quota.sql 003_push_tokens.sql 005_notebook_type.sql; do
             mv "$f" "2026010100000${n}_${f#*_}"
             n=$((n+1))
           done
