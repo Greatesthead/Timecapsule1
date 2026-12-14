@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Modal, View, Text, Pressable, Alert, StyleSheet } from 'react-native';
+import { Modal, View, Text, Pressable, StyleSheet } from 'react-native';
 import {
   useAudioRecorder,
   useAudioRecorderState,
@@ -9,6 +9,7 @@ import {
 } from 'expo-audio';
 import { C } from './theme';
 import VoicePlayer, { fmt } from './VoicePlayer';
+import { showAlert } from './alert';
 
 type Props = { visible: boolean; onSave: (v: { uri: string; ms: number }) => void; onClose: () => void };
 const MAX_MS = 10 * 60 * 1000; // 10 minutes
@@ -22,7 +23,7 @@ export default function VoiceRecorder({ visible, onSave, onClose }: Props) {
   async function start() {
     const perm = await AudioModule.requestRecordingPermissionsAsync();
     if (!perm.granted) {
-      return Alert.alert('Microphone needed', 'Allow microphone access to record voice notes.');
+      return showAlert('Microphone needed', 'Allow microphone access to record voice notes.');
     }
     await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
     setUri(null);

@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import { View, Text, FlatList, Pressable, RefreshControl, Alert, Modal, StyleSheet } from 'react-native';
+import { View, Text, FlatList, Pressable, RefreshControl, Modal, StyleSheet } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { supabase, Capsule } from '../lib/supabase';
 import { countdown, isPast } from '../lib/time';
 import { C } from '../lib/theme';
+import { showAlert } from '../lib/alert';
 
 export default function Home() {
   const [capsules, setCapsules] = useState<Capsule[]>([]);
@@ -30,7 +31,7 @@ export default function Home() {
 
   function confirmDelete() {
     setAcctOpen(false);
-    Alert.alert(
+    showAlert(
       'Delete your account?',
       'This permanently deletes your account and every capsule, including sealed ones. It cannot be undone.',
       [
@@ -40,7 +41,7 @@ export default function Home() {
           style: 'destructive',
           onPress: async () => {
             const { error } = await supabase.functions.invoke('delete-account');
-            if (error) return Alert.alert('Could not delete', error.message);
+            if (error) return showAlert('Could not delete', error.message);
             await supabase.auth.signOut();
           },
         },

@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { View, Text, TextInput, Pressable, Image, ScrollView, Alert, Platform, Modal, StyleSheet } from 'react-native';
+import { createElement, useEffect, useState } from 'react';
+import { View, Text, TextInput, Pressable, Image, ScrollView, Platform, Modal, StyleSheet } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import DateTimePicker from '@react-native-community/datetimepicker';
@@ -12,7 +12,10 @@ import EmailEditor from '../lib/EmailEditor';
 import VoiceRecorder from '../lib/VoiceRecorder';
 import { fmt } from '../lib/VoicePlayer';
 import type { Notebook, EmailDraft } from '../lib/drafts';
+import { showAlert } from '../lib/alert';
 
+const toInputDate = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const MAX_VIDEO_BYTES = 250 * 1024 * 1024;
 const PRESETS = [
   { label: '1 month', months: 1 },
@@ -69,18 +72,18 @@ export default function NewCapsule() {
     if (res.canceled) return;
     const v = res.assets[0];
     if (v.fileSize && v.fileSize > MAX_VIDEO_BYTES)
-      return Alert.alert('Too big', 'Videos are limited to 250 MB.');
+      return showAlert('Too big', 'Videos are limited to 250 MB.');
     setVideos((p) => [...p, v]);
   }
 
   async function seal() {
-    if (!title.trim()) return Alert.alert('Add a title');
+    if (!title.trim()) return showAlert('Add a title');
     if (!note.trim() && photos.length + videos.length + notebooks.length + emails.length + voices.length === 0)
-      return Alert.alert('Add something to seal', 'A note, photo, video, notebook or email.');
+      return showAlert('Add something to seal', 'A note, photo, video, notebook or email.');
 
     const unlock = new Date(date);
     unlock.setHours(9, 0, 0, 0);
-    if (unlock.getTime() < Date.now() + 60_000) return Alert.alert('Pick a future date');
+    if (unlock.getTime() < Date.now() + 60_000) return showAlert('Pick a future date');
 
     setBusy(true);
     try {
@@ -130,10 +133,10 @@ export default function NewCapsule() {
         await addItem({ type: 'voice', storage_path: path, text_content: String(Math.round(v.ms / 1000)) });
       }
 
-      Alert.alert('Sealed 🔒', `Opens ${unlock.toLocaleDateString()}`);
+      showAlert('Sealed 🔒', `Opens ${unlock.toLocaleDateString()}`);
       router.back();
     } catch (e: any) {
-      Alert.alert('Could not seal', e.message ?? String(e));
+      showAlert('Could not seal', e.message ?? String(e));
     } finally {
       setBusy(false);
       setStatus('');
@@ -160,6 +163,16 @@ export default function NewCapsule() {
           <Text style={s.ghostT}>{date.toLocaleDateString()}</Text>
         </Pressable>
       )}
+      {Platform.OS === 'web' &&
+        createElement('input', {
+          type: 'date',
+          value: toInputDate(date),
+          min: toInputDate(tomorrow),
+          onChange: (ev: any) => {
+            if (ev.target.value) setDate(new Date(`${ev.target.value}T12:00:00`));
+          },
+          style: { padding: 14, fontSize: 16, borderRadius: 10, border: `1px solid ${C.border}`, background: C.field, color: C.text, colorScheme: 'dark' },
+        })}
       {showPicker && (
         <DateTimePicker value={date} mode="date" themeVariant="dark" minimumDate={tomorrow}
           onChange={(_, d) => { if (Platform.OS === 'android') setShowPicker(false); if (d) setDate(d); }} />

@@ -14,6 +14,7 @@ Notifications.setNotificationHandler({
 });
 
 export async function registerForPush(): Promise<void> {
+  if (Platform.OS === 'web') return;
   if (!Device.isDevice) return; // simulators can't receive push
 
   if (Platform.OS === 'android') {

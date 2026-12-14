@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { View, Text, TextInput, Pressable, Alert, StyleSheet } from 'react-native';
+import { View, Text, TextInput, Pressable, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import { supabase } from '../lib/supabase';
 import { C } from '../lib/theme';
+import { showAlert } from '../lib/alert';
 
 export default function Login() {
   const router = useRouter();
@@ -18,8 +19,8 @@ export default function Login() {
         ? await supabase.auth.signInWithPassword(creds)
         : await supabase.auth.signUp(creds);
     setBusy(false);
-    if (error) return Alert.alert('Error', error.message);
-    if (mode === 'up') Alert.alert('Check your email', 'Confirm your address, then sign in.');
+    if (error) return showAlert('Error', error.message);
+    if (mode === 'up') showAlert('Check your email', 'Confirm your address, then sign in.');
   }
 
   return (

@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { View, Text, TextInput, Pressable, Alert, StyleSheet } from 'react-native';
+import { View, Text, TextInput, Pressable, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import { supabase } from '../lib/supabase';
 import { C } from '../lib/theme';
+import { showAlert } from '../lib/alert';
 
 export default function Forgot() {
   const router = useRouter();
@@ -13,16 +14,16 @@ export default function Forgot() {
   const [busy, setBusy] = useState(false);
 
   async function sendCode() {
-    if (!email.trim()) return Alert.alert('Enter your email');
+    if (!email.trim()) return showAlert('Enter your email');
     setBusy(true);
     const { error } = await supabase.auth.resetPasswordForEmail(email.trim());
     setBusy(false);
-    if (error) return Alert.alert('Error', error.message);
+    if (error) return showAlert('Error', error.message);
     setStep('code');
   }
 
   async function reset() {
-    if (password.length < 6) return Alert.alert('Password too short', 'Use at least 6 characters.');
+    if (password.length < 6) return showAlert('Password too short', 'Use at least 6 characters.');
     setBusy(true);
     const { error: e1 } = await supabase.auth.verifyOtp({
       email: email.trim(),
@@ -31,12 +32,12 @@ export default function Forgot() {
     });
     if (e1) {
       setBusy(false);
-      return Alert.alert('Code not accepted', e1.message);
+      return showAlert('Code not accepted', e1.message);
     }
     const { error: e2 } = await supabase.auth.updateUser({ password });
     setBusy(false);
-    if (e2) return Alert.alert('Error', e2.message);
-    Alert.alert('Password updated', 'You are now signed in.');
+    if (e2) return showAlert('Error', e2.message);
+    showAlert('Password updated', 'You are now signed in.');
     router.replace('/');
   }
 
