@@ -1,0 +1,74 @@
+# Builds the website version of Baada and publishes it with GitHub Pages.
+# Run it from: Actions tab > "Publish web version" > Run workflow.
+name: Publish web version
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check the secrets are set
+        run: |
+          test -n "$EXPO_PUBLIC_SUPABASE_URL" || { echo "Secret SUPABASE_URL is missing"; exit 1; }
+          test -n "$EXPO_PUBLIC_SUPABASE_ANON_KEY" || { echo "Secret SUPABASE_ANON_KEY is missing"; exit 1; }
+
+      - name: Scaffold Expo app, install packages, apply the web settings
+        run: |
+          npx --yes create-expo-app@latest ci-app --yes
+          cd ci-app
+          bash ../scripts/install-deps.sh
+          rm -rf src app components hooks constants scripts app-example
+          cp -r ../app ../lib .
+          cp -r ../assets/baada assets/
+          node ../scripts/configure-web.js
+
+      - name: Export the website
+        working-directory: ci-app
+        run: |
+          npx expo export --platform web 2>&1 | tee ../web.log; test "${PIPESTATUS[0]}" -eq 0
+          cp dist/index.html dist/404.html
+          touch dist/.nojekyll
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ci-app/dist
+
+      - name: Show the end of the log if the build failed
+        if: failure()
+        run: |
+          {
+            echo "## Web build log (last lines)"
+            echo '```'
+            tail -n 60 web.log 2>/dev/null || echo "No build log"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
