@@ -1,5 +1,6 @@
+import { useEffect } from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
-import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
+import { useAudioPlayer, useAudioPlayerStatus, setAudioModeAsync } from 'expo-audio';
 import { C } from './theme';
 
 export function fmt(ms: number) {
@@ -8,8 +9,13 @@ export function fmt(ms: number) {
 }
 
 export default function VoicePlayer({ uri }: { uri: string }) {
-  const player = useAudioPlayer({ uri });
+  const player = useAudioPlayer(uri);
   const st = useAudioPlayerStatus(player);
+
+  // After recording, the phone is still in "recording" audio mode. Switch to playback.
+  useEffect(() => {
+    setAudioModeAsync({ playsInSilentMode: true, allowsRecording: false }).catch(() => {});
+  }, []);
 
   function toggle() {
     if (st.playing) {

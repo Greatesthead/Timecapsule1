@@ -76,7 +76,7 @@ export default function VoiceRecorder({ visible, onSave, onClose }: Props) {
           </Text>
           {uri && !state.isRecording && (
             <View style={{ width: '100%', paddingHorizontal: 24, marginTop: 24 }}>
-              <VoicePlayer uri={uri} />
+              <VoicePlayer key={uri} uri={uri} />
             </View>
           )}
         </View>

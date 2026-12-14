@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
-import { View, Text, Image, ScrollView, ActivityIndicator, StyleSheet } from 'react-native';
+import { View, Text, Image, Pressable, ScrollView, ActivityIndicator, StyleSheet } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { supabase, Capsule, Item } from '../../lib/supabase';
 import { countdown, isPast } from '../../lib/time';
+import { C } from '../../lib/theme';
 import { NotebookView, EmailView } from '../../lib/ItemViews';
 import VoicePlayer from '../../lib/VoicePlayer';
-import { C } from '../../lib/theme';
+import ImageViewer from '../../lib/ImageViewer';
+import { shareFile, shareText, notebookToText, emailToText } from '../../lib/share';
 
 type Loaded = Item & { url?: string };
 
@@ -20,6 +22,7 @@ export default function CapsuleScreen() {
   const [cap, setCap] = useState<Capsule | null>(null);
   const [items, setItems] = useState<Loaded[]>([]);
   const [loading, setLoading] = useState(true);
+  const [viewer, setViewer] = useState<string | null>(null);
 
   useEffect(() => {
     (async () => {
@@ -58,19 +61,58 @@ export default function CapsuleScreen() {
   }
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, gap: 14 }}>
-      <Text style={s.title}>🔓 {cap.title}</Text>
-      {items.map((it) => {
-        if (it.type === 'photo' && it.url)
-          return <Image key={it.id} source={{ uri: it.url }} style={s.photo} resizeMode="cover" />;
-        if (it.type === 'video' && it.url) return <VideoItem key={it.id} url={it.url} />;
-        const kind = it.type as string;
-        if (kind === 'voice' && it.url) return <VoicePlayer key={it.id} uri={it.url} />;
-        if (kind === 'notebook') return <NotebookView key={it.id} raw={it.text_content} />;
-        if (kind === 'email') return <EmailView key={it.id} raw={it.text_content} />;
-        return <Text key={it.id} style={s.note}>{it.text_content}</Text>;
-      })}
-    </ScrollView>
+    <>
+      <ScrollView contentContainerStyle={{ padding: 16, gap: 18 }}>
+        <Text style={s.title}>🔓 {cap.title}</Text>
+        {items.map((it) => {
+          const kind = it.type as string;
+          let body: React.ReactNode;
+          let onShare: (() => void) | null = null;
+
+          if (it.type === 'photo' && it.url) {
+            const url = it.url;
+            body = (
+              <Pressable onPress={() => setViewer(url)}>
+                <Image source={{ uri: url }} style={s.photo} resizeMode="cover" />
+                <Text style={s.tap}>Tap to enlarge</Text>
+              </Pressable>
+            );
+            onShare = () => shareFile(url, 'jpg', 'image/jpeg');
+          } else if (it.type === 'video' && it.url) {
+            const url = it.url;
+            body = <VideoItem url={url} />;
+            onShare = () => shareFile(url, 'mp4', 'video/mp4');
+          } else if (kind === 'voice' && it.url) {
+            const url = it.url;
+            body = <VoicePlayer uri={url} />;
+            onShare = () => shareFile(url, 'm4a', 'audio/mp4');
+          } else if (kind === 'notebook') {
+            body = <NotebookView raw={it.text_content} />;
+            onShare = () => shareText(notebookToText(it.text_content), cap.title);
+          } else if (kind === 'email') {
+            body = <EmailView raw={it.text_content} />;
+            onShare = () => shareText(emailToText(it.text_content), cap.title);
+          } else {
+            body = <Text style={s.note}>{it.text_content}</Text>;
+            onShare = () => shareText(it.text_content ?? '', cap.title);
+          }
+
+          return (
+            <View key={it.id} style={{ gap: 6 }}>
+              {body}
+              {onShare && (
+                <Pressable onPress={onShare}><Text style={s.share}>↗ Share</Text></Pressable>
+              )}
+            </View>
+          );
+        })}
+      </ScrollView>
+      <ImageViewer
+        uri={viewer}
+        onClose={() => setViewer(null)}
+        onShare={viewer ? () => shareFile(viewer, 'jpg', 'image/jpeg') : undefined}
+      />
+    </>
   );
 }
 
@@ -80,5 +122,7 @@ const s = StyleSheet.create({
   title: { fontSize: 24, fontWeight: '700', color: C.text },
   meta: { color: C.muted, fontSize: 16 },
   photo: { width: '100%', height: 320, borderRadius: 12 },
+  tap: { color: C.muted, fontSize: 12, marginTop: 4 },
+  share: { color: C.tan, fontSize: 14, textAlign: 'right' },
   note: { fontSize: 17, lineHeight: 25, color: C.text, backgroundColor: C.card, borderWidth: 1, borderColor: C.border, padding: 16, borderRadius: 12 },
 });
