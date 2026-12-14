@@ -61,6 +61,7 @@ export default function RootLayout() {
     >
       <Stack.Screen name="index" options={{ title: 'My Capsules' }} />
       <Stack.Screen name="forgot" options={{ title: 'Reset password' }} />
+      <Stack.Screen name="shared" options={{ title: 'Shared with me' }} />
       <Stack.Screen name="login" options={{ title: 'Baada' }} />
       <Stack.Screen name="new" options={{ title: 'New Capsule', presentation: 'modal' }} />
       <Stack.Screen name="capsule/[id]" options={{ title: 'Capsule' }} />

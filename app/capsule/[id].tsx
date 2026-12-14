@@ -9,6 +9,7 @@ import { NotebookView, EmailView } from '../../lib/ItemViews';
 import VoicePlayer from '../../lib/VoicePlayer';
 import ImageViewer from '../../lib/ImageViewer';
 import { shareFile, shareText, notebookToText, emailToText } from '../../lib/share';
+import { inviteMessage, prettyCode } from '../../lib/invite';
 
 type Loaded = Item & { url?: string };
 
@@ -23,11 +24,14 @@ export default function CapsuleScreen() {
   const [items, setItems] = useState<Loaded[]>([]);
   const [loading, setLoading] = useState(true);
   const [viewer, setViewer] = useState<string | null>(null);
+  const [uid, setUid] = useState<string | null>(null);
 
   useEffect(() => {
     (async () => {
       const { data: c } = await supabase.from('capsules').select('*').eq('id', id).single();
       setCap(c as Capsule);
+      const { data: u } = await supabase.auth.getUser();
+      setUid(u.user?.id ?? null);
 
       // The database decides: before unlock_at this returns zero rows.
       const { data: rows } = await supabase.from('items').select('*').eq('capsule_id', id);
@@ -47,6 +51,8 @@ export default function CapsuleScreen() {
   if (loading || !cap) return <ActivityIndicator color={C.tan} style={{ marginTop: 80 }} />;
 
   const sealed = !isPast(cap.unlock_at) || (items.length === 0 && cap.item_count > 0);
+  const x = cap as Capsule & { owner_id?: string; is_shared?: boolean; share_code?: string | null };
+  const isOwner = !!uid && x.owner_id === uid;
 
   if (sealed) {
     return (
@@ -56,6 +62,16 @@ export default function CapsuleScreen() {
         <Text style={s.meta}>{cap.item_count} item{cap.item_count === 1 ? '' : 's'} sealed inside</Text>
         <Text style={s.meta}>{countdown(cap.unlock_at)}</Text>
         <Text style={s.meta}>Opens {new Date(cap.unlock_at).toLocaleString()}</Text>
+        {!isOwner && <Text style={s.from}>A capsule sent to you</Text>}
+        {isOwner && x.is_shared && !!x.share_code && (
+          <View style={s.codeBox}>
+            <Text style={s.codeLabel}>Invite code</Text>
+            <Text selectable style={s.code}>{prettyCode(x.share_code)}</Text>
+            <Pressable onPress={() => shareText(inviteMessage(cap.title, new Date(cap.unlock_at), x.share_code!), 'Baada capsule')}>
+              <Text style={s.share}>↗ Send invite again</Text>
+            </Pressable>
+          </View>
+        )}
       </View>
     );
   }
@@ -64,6 +80,7 @@ export default function CapsuleScreen() {
     <>
       <ScrollView contentContainerStyle={{ padding: 16, gap: 18 }}>
         <Text style={s.title}>🔓 {cap.title}</Text>
+        {!isOwner && <Text style={s.from}>Sent to you</Text>}
         {items.map((it) => {
           const kind = it.type as string;
           let body: React.ReactNode;
@@ -124,5 +141,9 @@ const s = StyleSheet.create({
   photo: { width: '100%', height: 320, borderRadius: 12 },
   tap: { color: C.muted, fontSize: 12, marginTop: 4 },
   share: { color: C.tan, fontSize: 14, textAlign: 'right' },
+  from: { color: C.tan, fontSize: 15 },
+  codeBox: { alignItems: 'center', gap: 6, marginTop: 16, padding: 16, borderRadius: 12, borderWidth: 1, borderColor: C.border, backgroundColor: C.card },
+  codeLabel: { color: C.muted, fontSize: 13 },
+  code: { color: C.text, fontSize: 24, fontWeight: '700', letterSpacing: 2 },
   note: { fontSize: 17, lineHeight: 25, color: C.text, backgroundColor: C.card, borderWidth: 1, borderColor: C.border, padding: 16, borderRadius: 12 },
 });

@@ -17,8 +17,9 @@ export default function Home() {
 
   const load = useCallback(async () => {
     setLoading(true);
+    const { data: u } = await supabase.auth.getUser();
     const { data } = await supabase
-      .from('capsules').select('*').order('unlock_at', { ascending: true });
+      .from('capsules').select('*').eq('owner_id', u.user?.id ?? '').order('unlock_at', { ascending: true });
     setCapsules((data as Capsule[]) ?? []);
     setLoading(false);
   }, []);
@@ -55,6 +56,7 @@ export default function Home() {
     { icon: '🏠', label: 'Capsules', onPress: () => {}, active: true },
     { icon: '📓', label: 'Notebook', onPress: () => go('notebook'), active: false },
     { icon: '🎙️', label: 'Voice', onPress: () => go('voice'), active: false },
+    { icon: '📨', label: 'Shared', onPress: () => router.push('/shared'), active: false },
     { icon: '👤', label: 'Account', onPress: () => setAcctOpen(true), active: false },
   ];
 

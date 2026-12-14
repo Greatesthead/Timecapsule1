@@ -1,5 +1,5 @@
 import { createElement, useEffect, useState } from 'react';
-import { View, Text, TextInput, Pressable, Image, ScrollView, Platform, Modal, StyleSheet } from 'react-native';
+import { View, Text, TextInput, Pressable, Image, ScrollView, Platform, Modal, Switch, StyleSheet } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import DateTimePicker from '@react-native-community/datetimepicker';
@@ -11,6 +11,8 @@ import NotebookEditor from '../lib/NotebookEditor';
 import EmailEditor from '../lib/EmailEditor';
 import VoiceRecorder from '../lib/VoiceRecorder';
 import { fmt } from '../lib/VoicePlayer';
+import { shareText } from '../lib/share';
+import { inviteMessage } from '../lib/invite';
 import type { Notebook, EmailDraft } from '../lib/drafts';
 import { showAlert } from '../lib/alert';
 
@@ -48,6 +50,7 @@ export default function NewCapsule() {
   const [emails, setEmails] = useState<EmailDraft[]>([]);
   const [voices, setVoices] = useState<{ uri: string; ms: number }[]>([]);
   const [voiceOpen, setVoiceOpen] = useState(false);
+  const [forSomeone, setForSomeone] = useState(false);
   const { action } = useLocalSearchParams<{ action?: string }>();
 
   // The bottom menu on the home screen can open the notebook or recorder straight away.
@@ -92,8 +95,8 @@ export default function NewCapsule() {
 
       const { data: cap, error } = await supabase
         .from('capsules')
-        .insert({ owner_id: uid, title: title.trim(), unlock_at: unlock.toISOString() })
-        .select('id').single();
+        .insert({ owner_id: uid, title: title.trim(), unlock_at: unlock.toISOString(), is_shared: forSomeone })
+        .select('id, share_code').single();
       if (error) throw error;
 
       const addItem = async (row: object) => {
@@ -133,8 +136,13 @@ export default function NewCapsule() {
         await addItem({ type: 'voice', storage_path: path, text_content: String(Math.round(v.ms / 1000)) });
       }
 
-      showAlert('Sealed 🔒', `Opens ${unlock.toLocaleDateString()}`);
-      router.back();
+      if (forSomeone && cap.share_code) {
+        router.back();
+        await shareText(inviteMessage(title.trim(), unlock, cap.share_code), 'Baada capsule');
+      } else {
+        showAlert('Sealed 🔒', `Opens ${unlock.toLocaleDateString()}`);
+        router.back();
+      }
     } catch (e: any) {
       showAlert('Could not seal', e.message ?? String(e));
     } finally {
@@ -204,6 +212,15 @@ export default function NewCapsule() {
         {videos.map((v, i) => <View key={`v${i}`} style={[s.thumb, s.vthumb]}><Text style={s.ghostT}>🎬</Text></View>)}
       </View>
 
+      <View style={s.shareRow}>
+        <View style={{ flex: 1 }}>
+          <Text style={s.shareT}>Send to someone else</Text>
+          <Text style={s.shareHint}>You get a code to give them. They see the title, not what is inside, until it opens.</Text>
+        </View>
+        <Switch value={forSomeone} onValueChange={setForSomeone}
+          trackColor={{ false: C.border, true: C.accent }} thumbColor={C.text} />
+      </View>
+
       <Pressable style={[s.btn, busy && { opacity: 0.5 }]} disabled={busy} onPress={seal}>
         <Text style={s.btnT}>{busy ? 'Sealing…' : 'Seal capsule'}</Text>
       </Pressable>
@@ -246,6 +263,9 @@ const s = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { borderWidth: 1, borderColor: C.border, backgroundColor: C.card, borderRadius: 20, paddingVertical: 8, paddingHorizontal: 14 },
   chipT: { color: C.tan, fontSize: 14 },
+  shareRow: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderColor: C.border, backgroundColor: C.card, borderRadius: 10, padding: 12 },
+  shareT: { color: C.text, fontSize: 16, fontWeight: '600' },
+  shareHint: { color: C.muted, fontSize: 13, marginTop: 2, lineHeight: 18 },
   attach: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderWidth: 1, borderColor: C.border, backgroundColor: C.card, borderRadius: 10, padding: 12 },
   attachT: { color: C.text, flex: 1 },
   attachX: { color: C.muted, fontSize: 18, paddingHorizontal: 8 },
